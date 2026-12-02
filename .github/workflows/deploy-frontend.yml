@@ -38,11 +38,11 @@ jobs:
 
       - name: Deploy with rsync
         env:
-          DO_DROPLET_IP: ${{ secrets.DO_DROPLET_IP }}
-          REMOTE_PATH: ${{ vars.REMOTE_PATH }}
+        DO_DROPLET_IP: ${{ secrets.DO_DROPLET_IP }}
+        REMOTE_PATH: ${{ vars.REMOTE_PATH }}
         run: |
-          rsync -avz --delete \
-            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
-            frontend/dist/ \
-            jetty@$DO_DROPLET_IP:$REMOTE_PATH/
-
+        echo "Deploying to configured server"
+        rsync -avz --delete \
+        -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+        frontend/dist/ \
+        jetty@$DO_DROPLET_IP:$REMOTE_PATH/
