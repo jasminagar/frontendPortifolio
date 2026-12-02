@@ -1,10 +1,20 @@
 import { Outlet } from 'react-router';
+import DashboardHeader from '../../components/DashboardHeader';
 
-export function DashboardLayout() {
-  return <Outlet />;
+export function DashboardLayout({ isAdmin, onLogout, onOpenAdmin }) {
+  return (
+    <>
+      <DashboardHeader
+        isAdmin={isAdmin}
+        onLogout={onLogout}
+        onOpenAdmin={onOpenAdmin}
+      />
+      <Outlet />
+    </>
+  );
 }
 
-function Dashboard({ onImport, showCars }) {
+function Dashboard({ onImport, showCars, showServices }) {
 
   return (
     <div className="dashboard">
@@ -20,7 +30,7 @@ function Dashboard({ onImport, showCars }) {
 
           <div className="card">
             <h3>Service</h3>
-            <button>Se service</button>
+            <button onClick={showServices}>Se service</button>
           </div>
 
           <div className="card">

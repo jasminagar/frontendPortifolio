@@ -6,6 +6,8 @@ import Register from './pages/register/register';
 import Dashboard, { DashboardLayout } from './pages/dahsboard/dashboard';
 import Import from './pages/dahsboard/importCar';
 import ShowCars from './pages/dahsboard/showCars';
+import Services from './pages/dahsboard/services';
+import AdminPage from './pages/admin/admin';
 
 import ProtectedRoute from './components/ProtectedRoutes';
 import facade from './services/apiFacade';
@@ -15,6 +17,7 @@ function App() {
  const [isLoggedIn, setIsLoggedIn] = useState(facade.loggedIn());
  const [username, setUsername] = useState(null);
  const navigate = useNavigate();
+ const isAdmin = facade.hasUserAccess('ADMIN', isLoggedIn);
 
   
 
@@ -45,14 +48,38 @@ function App() {
       <Route path="/register" element={<Register />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<DashboardLayout />}>
+        <Route
+          path="/dashboard"
+          element={
+            <DashboardLayout
+              isAdmin={isAdmin}
+              onLogout={handleLogout}
+              onOpenAdmin={() => navigate('/dashboard/admin')}
+            />
+          }
+        >
           <Route
             index
             element={
               <Dashboard
                 onImport={() => navigate('/dashboard/cars/import')}
                 showCars={() => navigate('/dashboard/cars')}
+                showServices={() => navigate('/dashboard/services')}
               />
+            }
+          />
+
+          <Route
+            path="services"
+            element={<Services username={username} />}
+          />
+
+          <Route
+            path="admin"
+            element={
+              isAdmin
+                ? <AdminPage />
+                : <Navigate to="/dashboard" replace />
             }
           />
 

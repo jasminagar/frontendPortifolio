@@ -1,4 +1,3 @@
-
 import { Navigate, Outlet } from 'react-router';
 import facade from '../services/apiFacade';
 

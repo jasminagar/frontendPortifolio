@@ -1,0 +1,14 @@
+.service-record-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: left;
+}
+
+.service-record-card h3 {
+  margin: 0 0 12px;
+}
+
+.service-record-card p {
+  margin: 6px 0;
+}

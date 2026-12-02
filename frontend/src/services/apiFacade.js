@@ -1,100 +1,154 @@
 const API_URL = 'http://165.245.241.134:7070/api/v1';
-const LOGIN_ENDPOINT = "/auth/login";
 
-async function handleHttpErrors(res) {
-  if (!res.ok) {
-    const errorMessage = await res.text();
-    throw new Error(errorMessage || `Request failed (${res.status})`);
-  }
+const TOKEN_KEY = 'token';
 
-  return res.json();
+function setToken(token) {
+  localStorage.setItem(TOKEN_KEY, token);
 }
 
-const setToken = (token) => {
-  localStorage.setItem('token', token);
-};
+function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
 
-const getToken = () => {
-  return localStorage.getItem('token');
-};
+function logout() {
+  localStorage.removeItem(TOKEN_KEY);
+}
 
-const loggedIn = () => {
-  return getToken() != null;
-};
-
-const logout = () => {
-  localStorage.removeItem('token');
-};
-
-const makeOptions = (method, addToken, body) => {
-  const opts = {
-    method: method,
-    headers: {
-      "Content-type": "application/json",
-      "Accept": "application/json"
-    }
-  };
-
-  if (addToken && loggedIn()) {
-    opts.headers["Authorization"] = `Bearer ${getToken()}`;
-  }
-
-  if (body) {
-    opts.body = JSON.stringify(body);
-  }
-
-  return opts;
-};
-
-const login = (user, password) => {
-  const options = makeOptions("POST", false, {
-    username: user,
-    password: password
-  });
-
-  return fetch(API_URL + LOGIN_ENDPOINT, options)
-    .then(handleHttpErrors)
-    .then(res => {
-      setToken(res.token);
-      return res;
-    });
-};
-
-const fetchData = (url) => {
-  const options = makeOptions("GET", true);
-
-  return fetch(API_URL + url, options)
-    .then(handleHttpErrors);
-};
-
-const getTokenData = () => {
+//Decode JWT
+function getTokenData() {
   const token = getToken();
 
   if (!token) return null;
 
-  const payloadBase64 = token.split('.')[1];
+  const parts = token.split('.');
 
-  return JSON.parse(atob(payloadBase64));
-};
+  if (parts.length !== 3) return null;
 
-const getUserRoles = () => {
+  try {
+    const payload = parts[1]
+      .replace(/-/g, '+')
+      .replace(/_/g, '/');
+
+    const paddedPayload = payload.padEnd(
+      payload.length + (4 - payload.length % 4) % 4,
+      '='
+    );
+
+    return JSON.parse(atob(paddedPayload));
+  } catch {
+    return null;
+  }
+}
+
+function loggedIn() {
+  const token = getToken();
+
+  if (!token) return false;
+
   const tokenData = getTokenData();
 
-  if (tokenData) {
-    return tokenData.roles;
+  // Acceptere tokens uden JWT format. Ved ikke om det skal beholdes eller ej.
+  if (!tokenData) {
+    if (token.split('.').length === 1) return true;
+
+    logout();
+    return false;
   }
 
-  return "";
-};
+  if (typeof tokenData.exp === 'number') {
+    const isValid = tokenData.exp * 1000 > Date.now();
 
-const hasUserAccess = (neededRole, isLoggedIn) => {
-  const roles = getUserRoles();
+    if (!isValid) logout();
 
-  return isLoggedIn &&
-    (Array.isArray(roles)
-      ? roles.includes(neededRole)
-      : String(roles).split(',').includes(neededRole));
-};
+    return isValid;
+  }
+
+  return true;
+}
+
+async function login(username, password) {
+  const response = await fetch(`${API_URL}/auth/login`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    },
+    body: JSON.stringify({
+      username,
+      password
+    })
+  });
+
+  if (!response.ok) {
+    const errorMessage = await response.text();
+    throw new Error(errorMessage || `Login failed (${response.status})`);
+  }
+
+  const data = await response.json();
+
+  if (!data.token) {
+    throw new Error('No token received from server');
+  }
+
+  setToken(data.token);
+
+  return data;
+}
+
+async function fetchData(url, options = {}) {
+  // GET bruges som standard, hvis man ikke angiver en metode.
+  const method = options.method || 'GET';
+
+  const headers = {
+    'Accept': 'application/json',
+    ...options.headers
+  };
+
+  if (loggedIn()) {
+    headers.Authorization = `Bearer ${getToken()}`;
+  }
+
+  let body = options.body;
+
+  if (body && typeof body !== 'string') {
+    body = JSON.stringify(body);
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const response = await fetch(`${API_URL}${url}`, {
+    ...options,
+    method,
+    headers,
+    body
+  });
+
+  if (!response.ok) {
+    const errorMessage = await response.text();
+    throw new Error(errorMessage || `Request failed (${response.status})`);
+  }
+
+  // DELETE-forespørgsler kan returnere 204 uden indhold.
+  if (response.status === 204) return null;
+
+  return response.json();
+}
+
+function getUserRoles() {
+  const tokenData = getTokenData();
+
+  if (!tokenData) return [];
+
+  const roles = tokenData.roles || '';
+
+  // Backend kan sende roller som enten array eller tekst.
+  return Array.isArray(roles)
+    ? roles
+    : roles.split(',').map(role => role.trim());
+}
+
+function hasUserAccess(neededRole, isLoggedIn) {
+  return isLoggedIn && getUserRoles().includes(neededRole);
+}
 
 const facade = {
   setToken,
@@ -102,7 +156,6 @@ const facade = {
   loggedIn,
   login,
   logout,
-  makeOptions,
   fetchData,
   getTokenData,
   getUserRoles,

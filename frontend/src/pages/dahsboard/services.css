@@ -1,0 +1,85 @@
+.service-car-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.service-car-option {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  color: inherit;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.service-car-option:hover,
+.service-car-option.selected {
+  border-color: var(--accent);
+}
+
+.services-dashboard {
+  text-align: left;
+}
+
+.services-dashboard > h1 {
+  margin: 0 0 36px;
+  font-size: 24px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.selected-car-dashboard {
+  margin-top: 28px;
+}
+
+.selected-car-heading {
+  margin-bottom: 20px;
+}
+
+.service-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 24px 0 36px;
+}
+
+.service-summary-item {
+  display: grid;
+  gap: 6px;
+}
+
+.service-summary-item strong {
+  color: var(--text-h);
+  font-size: 1.5rem;
+}
+
+.service-records-section,
+.modifications-section {
+  margin-top: 32px;
+}
+
+.service-records-section h2,
+.modifications-section h2 {
+  margin-bottom: 20px;
+}
+
+.service-record-card-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.modifications-section ul {
+  padding-left: 24px;
+}
+
+@media (max-width: 600px) {
+  .service-summary {
+    gap: 12px;
+  }
+}
