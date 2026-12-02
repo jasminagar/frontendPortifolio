@@ -39,7 +39,7 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
 
       - name: Deploy with rsync
-          env:
+        env:
           DO_DROPLET_IP: ${{ secrets.SERVER_HOST }}
           REMOTE_PATH: ${{ vars.REMOTE_PATH }}
         run: |
