@@ -37,6 +37,23 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+            - name: Check deployment variables
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          REMOTE_PATH: ${{ vars.REMOTE_PATH }}
+        run: |
+          if [ -z "$SERVER_HOST" ]; then
+            echo "ERROR: SERVER_HOST is empty or unavailable"
+            exit 1
+          fi
+
+          if [ -z "$REMOTE_PATH" ]; then
+            echo "ERROR: REMOTE_PATH is empty or unavailable"
+            exit 1
+          fi
+
+          echo "SERVER_HOST is configured"
+          echo "REMOTE_PATH is configured"
 
       - name: Deploy with rsync
         env:
