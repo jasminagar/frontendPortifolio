@@ -1,4 +1,4 @@
-const API_URL = 'http://165.245.241.134:7070/api/v1';
+const API_URL = import.meta.env.VITE_API_URL
 
 const TOKEN_KEY = 'token';
 
