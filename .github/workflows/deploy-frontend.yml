@@ -30,14 +30,7 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      - name: Setup SSH
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-        run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-            - name: Check deployment variables
+      - name: Check deployment variables
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           REMOTE_PATH: ${{ vars.REMOTE_PATH }}
@@ -54,6 +47,14 @@ jobs:
 
           echo "SERVER_HOST is configured"
           echo "REMOTE_PATH is configured"
+
+      - name: Setup SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
 
       - name: Deploy with rsync
         env:
