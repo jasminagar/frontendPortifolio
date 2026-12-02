@@ -1,0 +1,14 @@
+.modification-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: left;
+}
+
+.modification-card h3 {
+  margin: 0 0 12px;
+}
+
+.modification-card p {
+  margin: 6px 0;
+}

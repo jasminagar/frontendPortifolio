@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import ServiceRecordCard from '../../components/ServiceRecordCard';
+import ModificationCard from '../../components/ModificationCard';
 import facade from '../../services/apiFacade';
 import { formatCurrency } from '../../shared/formatters';
 import './services.css';
@@ -8,6 +9,7 @@ function Services({ username }) {
   const [cars, setCars] = useState([]);
   const [serviceRecords, setServiceRecords] = useState([]);
   const [selectedCar, setSelectedCar] = useState(null);
+  const [modifications, setModifications] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -17,20 +19,21 @@ function Services({ username }) {
       setError('');
 
       try {
-        const [userCars, records] = await Promise.all([
+        const [userCars, records, mods] = await Promise.all([
           facade.fetchData(`/cars/user/${encodeURIComponent(username)}`),
-          facade.fetchData(`/service-records/service-records/${encodeURIComponent(username)}`)
+          facade.fetchData(`/service-records/service-records/${encodeURIComponent(username)}`),
+          facade.fetchData(`/modifications/car/${encodeURIComponent(username)}`)
         ]);
 
         setCars(userCars);
         setServiceRecords(records);
+        setModifications(mods);
         setSelectedCar(null);
       } catch (error) {
         setError(error.message);
         console.error('Kunne ikke hente data:', error);
       }
     };
-
     fetchData();
   }, [username]);
 
@@ -40,6 +43,15 @@ function Services({ username }) {
 
   const totalCost = selectedRecords.reduce(
     (total, record) => total + Number(record.cost || 0),
+    0
+  );
+
+  const selectedMods = modifications
+    .filter(mod => mod.car?.id === selectedCar?.id)
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const totalCostForMods = selectedMods.reduce(
+    (total, mod) => total + Number(mod.cost || 0),
     0
   );
 
@@ -86,7 +98,7 @@ function Services({ username }) {
 
             <div className="service-summary-item">
               <span>Modifications</span>
-              <strong>—</strong>
+              <strong>{formatCurrency(totalCostForMods)}</strong>
             </div>
           </section>
 
@@ -106,7 +118,15 @@ function Services({ username }) {
 
           <section className="modifications-section">
             <h2>Seneste modifikationer</h2>
-            <p>Modifikationsdata er ikke tilgængelige endnu.</p>
+            {selectedMods.length === 0 ? (
+              <p>Der er ingen modifikationer for denne bil.</p>
+            ) : (
+              <div className="service-record-card-list">
+                {selectedMods.map(modification => (
+                  <ModificationCard key={modification.id} modification={modification} />
+                ))}
+              </div>
+            )}
           </section>
         </div>
       )}

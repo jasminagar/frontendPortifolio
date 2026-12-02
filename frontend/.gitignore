@@ -24,6 +24,5 @@ dist-ssr
 *.sw?
 noter
 .env
-.ssh
-.ssh.pub
+
 
