@@ -56,7 +56,7 @@ function loggedIn() {
   }
 
   if (typeof tokenData.exp === 'number') {
-    const isValid = tokenData.exp * 1000 > Date.now();
+    const isValid = tokenData.exp * 10000 > Date.now();
 
     if (!isValid) logout();
 
@@ -104,8 +104,10 @@ async function fetchData(url, options = {}) {
     ...options.headers
   };
 
-  if (loggedIn()) {
-    headers.Authorization = `Bearer ${getToken()}`;
+  const token = getToken();
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   let body = options.body;

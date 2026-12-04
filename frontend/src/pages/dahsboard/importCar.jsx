@@ -7,7 +7,6 @@ function Import() {
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [message, setMessage] = useState('');
   const [car, setCar] = useState(null);
-  const token = localStorage.getItem('token');
 
   async function handleImport(e) {
     e.preventDefault();
@@ -16,7 +15,7 @@ function Import() {
 
     try {
 
-      const data = await importCar(registrationNumber, token);
+      const data = await importCar(registrationNumber);
 
       setCar(data);
       setMessage('Bilen blev importeret!');

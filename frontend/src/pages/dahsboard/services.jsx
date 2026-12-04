@@ -2,14 +2,26 @@ import { useEffect, useState } from 'react';
 import ServiceRecordCard from '../../components/ServiceRecordCard';
 import ModificationCard from '../../components/ModificationCard';
 import facade from '../../services/apiFacade';
-import { formatCurrency } from '../../shared/formatters';
+import { compareDatesDescending, formatCurrency } from '../../shared/formatters';
 import './services.css';
+import { createModification } from '../../services/api';
+
+const emptyModification = {
+  name: '',
+  category: '',
+  date: '',
+  cost: '',
+  description: ''
+};
 
 function Services({ username }) {
   const [cars, setCars] = useState([]);
   const [serviceRecords, setServiceRecords] = useState([]);
   const [selectedCar, setSelectedCar] = useState(null);
   const [modifications, setModifications] = useState([]);
+  const [newModification, setNewModification] = useState(emptyModification);
+  const [showModificationForm, setShowModificationForm] = useState(false);
+  const [refreshMods, setRefreshMods] = useState(0);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -19,15 +31,13 @@ function Services({ username }) {
       setError('');
 
       try {
-        const [userCars, records, mods] = await Promise.all([
+        const [userCars, records] = await Promise.all([
           facade.fetchData(`/cars/user/${encodeURIComponent(username)}`),
-          facade.fetchData(`/service-records/service-records/${encodeURIComponent(username)}`),
-          facade.fetchData(`/modifications/car/${encodeURIComponent(username)}`)
+          facade.fetchData(`/service-records/service-records/${encodeURIComponent(username)}`)
         ]);
 
         setCars(userCars);
         setServiceRecords(records);
-        setModifications(mods);
         setSelectedCar(null);
       } catch (error) {
         setError(error.message);
@@ -37,9 +47,44 @@ function Services({ username }) {
     fetchData();
   }, [username]);
 
+ const handleCreateModification = async (event) => {
+  event.preventDefault();
+
+  try {
+    await createModification(selectedCar.id, newModification);
+
+    setNewModification(emptyModification);
+    setShowModificationForm(false);
+    setRefreshMods(prev => prev + 1);
+    setError('');
+
+  } catch (error) {
+    setError(error.message);
+    console.error('Kunne ikke oprette modification:', error);
+  }
+};
+
+  useEffect(() => {
+    if (!username) return;
+
+    const fetchMods = async () => {
+      try {
+        const mods = await facade.fetchData(
+          `/modifications/car/${encodeURIComponent(username)}`
+        );
+        setModifications(mods);
+      } catch (error) {
+        setError(error.message);
+        console.error('Kunne ikke hente modifications:', error);
+      }
+    };
+
+    fetchMods();
+  }, [username, refreshMods]);
+
   const selectedRecords = serviceRecords
     .filter(record => record.car?.id === selectedCar?.id)
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => compareDatesDescending(a.date, b.date));
 
   const totalCost = selectedRecords.reduce(
     (total, record) => total + Number(record.cost || 0),
@@ -48,7 +93,7 @@ function Services({ username }) {
 
   const selectedMods = modifications
     .filter(mod => mod.car?.id === selectedCar?.id)
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => compareDatesDescending(a.date, b.date));
 
   const totalCostForMods = selectedMods.reduce(
     (total, mod) => total + Number(mod.cost || 0),
@@ -102,32 +147,104 @@ function Services({ username }) {
             </div>
           </section>
 
-          <section className="service-records-section">
-            <h2>Seneste service- og synsregistreringer</h2>
+        <section className="modifications-section">
+  <h2>Seneste modifikationer</h2>
 
-            {selectedRecords.length === 0 ? (
-              <p>Der er ingen service- eller synsregistreringer for denne bil.</p>
-            ) : (
-              <div className="service-record-card-list">
-                {selectedRecords.map(record => (
-                  <ServiceRecordCard key={record.id} record={record} />
-                ))}
-              </div>
-            )}
-          </section>
+  <button
+    type="button"
+    onClick={() => setShowModificationForm(prev => !prev)}
+  >
+    {showModificationForm ? 'Luk formular' : 'Tilføj modification'}
+  </button>
 
-          <section className="modifications-section">
-            <h2>Seneste modifikationer</h2>
-            {selectedMods.length === 0 ? (
-              <p>Der er ingen modifikationer for denne bil.</p>
-            ) : (
-              <div className="service-record-card-list">
-                {selectedMods.map(modification => (
-                  <ModificationCard key={modification.id} modification={modification} />
-                ))}
-              </div>
-            )}
-          </section>
+  {showModificationForm && (
+    <form onSubmit={handleCreateModification}>
+
+      <label>
+        Navn:
+        <input
+          type="text"
+          value={newModification.name}
+          onChange={(e) => setNewModification({
+            ...newModification,
+            name: e.target.value
+          })}
+          required
+        />
+      </label>
+
+      <label>
+        Kategori:
+        <input
+          type="text"
+          value={newModification.category}
+          onChange={(e) => setNewModification({
+            ...newModification,
+            category: e.target.value
+          })}
+          required
+        />
+      </label>
+
+      <label>
+        Dato:
+        <input
+          type="date"
+          value={newModification.date}
+          onChange={(e) => setNewModification({
+            ...newModification,
+            date: e.target.value
+          })}
+          required
+        />
+      </label>
+
+      <label>
+        Pris:
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          value={newModification.cost}
+          onChange={(e) => setNewModification({
+            ...newModification,
+            cost: e.target.value
+          })}
+          required
+        />
+      </label>
+
+      <label>
+        Beskrivelse:
+        <textarea
+          value={newModification.description}
+          onChange={(e) => setNewModification({
+            ...newModification,
+            description: e.target.value
+          })}
+          required
+        />
+      </label>
+
+      <button type="submit">
+        Gem modification
+      </button>
+    </form>
+  )}
+
+  {selectedMods.length === 0 ? (
+    <p>Der er ingen modifikationer for denne bil.</p>
+  ) : (
+    <div className="service-record-card-list">
+      {selectedMods.map(modification => (
+        <ModificationCard
+          key={modification.id}
+          modification={modification}
+        />
+      ))}
+    </div>
+  )}
+</section>
         </div>
       )}
     </main>

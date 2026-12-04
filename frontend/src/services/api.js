@@ -1,3 +1,5 @@
+import facade from "./apiFacade";
+
 const API_URL = import.meta.env.VITE_API_URL
 
 export async function register(username, password){
@@ -21,6 +23,14 @@ export async function register(username, password){
   } 
 
   return response.json();
-
 }
 
+export async function createModification(carId, newModification) {
+  return await facade.fetchData(`/cars/${carId}/modifications`, {
+    method: 'POST',
+    body: {
+      ...newModification,
+      cost: Number(newModification.cost)
+    }
+  });
+}

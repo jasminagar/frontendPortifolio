@@ -9,7 +9,7 @@ import ShowCars from './pages/dahsboard/showCars';
 import Services from './pages/dahsboard/services';
 import AdminPage from './pages/admin/admin';
 
-import ProtectedRoute from './components/protectedRoutes';
+import ProtectedRoute from './routes/protectedRoutes';
 import facade from './services/apiFacade';
 
 function App() {

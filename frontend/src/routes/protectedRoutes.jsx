@@ -2,11 +2,9 @@ import { Navigate, Outlet } from 'react-router';
 import facade from '../services/apiFacade';
 
 function ProtectedRoute() {
-  if (!facade.loggedIn()) {
-    return <Navigate to="/login" replace />;
-  }
+  console.log('ProtectedRoute:', facade.loggedIn());
 
-  return <Outlet />;
+  return facade.loggedIn() ? <Outlet /> : <Navigate to="/login" replace />;
 }
 
 export default ProtectedRoute;

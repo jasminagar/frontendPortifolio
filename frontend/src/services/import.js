@@ -1,6 +1,8 @@
+import facade from "./apiFacade";
+
 const API_URL = import.meta.env.VITE_API_URL
 
-export async function importCar(registrationNumber, token) {
+export async function imprtCar(registrationNumber, token) {
   const response = await fetch(
     `${API_URL}/service-records/import/${encodeURIComponent(registrationNumber)}`,
     {
@@ -20,4 +22,13 @@ export async function importCar(registrationNumber, token) {
   }
 
   return responseText ? JSON.parse(responseText) : null;
+}
+
+export async function importCar(registrationNumber) {
+  return await facade.fetchData(
+    `/service-records/import/${encodeURIComponent(registrationNumber)}`,
+    {
+      method: 'POST'
+    }
+  );
 }

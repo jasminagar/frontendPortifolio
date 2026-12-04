@@ -9,8 +9,21 @@ export function formatCurrency(value) {
   return currencyFormatter.format(Number(value));
 }
 
+function parseLocalDate(value) {
+  if (Array.isArray(value)) {
+    const [year, month, day] = value;
+    return new Date(year, month - 1, day);
+  }
+
+  return new Date(value);
+}
+
 export function formatDate(value) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString('da-DK');
+  return parseLocalDate(value).toLocaleDateString('da-DK');
+}
+
+export function compareDatesDescending(firstDate, secondDate) {
+  return parseLocalDate(secondDate).getTime() - parseLocalDate(firstDate).getTime();
 }
 
 export function formatMileage(value) {
