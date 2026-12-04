@@ -3,6 +3,7 @@ import './CarCard.css';
 function CarCard({ car }) {
   return (
     <div className="car-card">
+  
       <h3>{car.brand} {car.model}</h3>
 
       <p>

@@ -240,6 +240,8 @@ function Services({ username }) {
         <ModificationCard
           key={modification.id}
           modification={modification}
+          setModifications={setModifications}
+          setError={setError}
         />
       ))}
     </div>

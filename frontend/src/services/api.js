@@ -34,3 +34,9 @@ export async function createModification(carId, newModification) {
     }
   });
 }
+
+export async function deleteModification(id) {
+  return await facade.fetchData(`/modifications/delete/${id}`, {
+    method: 'DELETE'
+  });
+}
