@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { register } from '../../services/api';
+import { register } from '../../services/apiRequests';
 import './register.css';
 import '../../shared/auth.css';
 

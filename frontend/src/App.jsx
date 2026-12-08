@@ -10,16 +10,14 @@ import Services from './pages/dahsboard/services';
 import AdminPage from './pages/admin/admin';
 
 import ProtectedRoute from './routes/protectedRoutes';
-import facade from './services/apiFacade';
+import facade from './services/apiSecurity';
 
 function App() {
  const [isLoggedIn, setIsLoggedIn] = useState(facade.loggedIn());
  const [username, setUsername] = useState(null);
  const navigate = useNavigate();
  const isAdmin = facade.hasUserAccess('ADMIN', isLoggedIn);
-
-  
-
+ 
  async function handleLogin(username, password){
   await facade.login(username, password);
   setUsername(username);

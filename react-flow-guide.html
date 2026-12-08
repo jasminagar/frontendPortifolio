@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <title>MyGarage – React-flow, læringsmål og overvejelser</title>
+  <style>
+    @page { size: A4; margin: 18mm 17mm 19mm; }
+    * { box-sizing: border-box; }
+    body { color: #202735; font: 10.4pt/1.48 Arial, sans-serif; margin: 0 auto; max-width: 860px; }
+    h1 { color: #17345c; font-size: 25pt; line-height: 1.15; margin: 0 0 8pt; }
+    h2 { color: #17345c; font-size: 17pt; margin: 25pt 0 8pt; border-bottom: 1px solid #d6deea; padding-bottom: 4pt; }
+    h3 { color: #245181; font-size: 12.5pt; margin: 15pt 0 5pt; }
+    p { margin: 5pt 0 8pt; }
+    ul, ol { margin: 4pt 0 9pt; padding-left: 21pt; }
+    li { margin: 3pt 0; }
+    table { border-collapse: collapse; width: 100%; margin: 8pt 0 12pt; font-size: 9.2pt; page-break-inside: auto; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }
+    th, td { border: 1px solid #cbd4df; padding: 6pt 7pt; text-align: left; vertical-align: top; }
+    th { background: #eaf0f7; color: #17345c; }
+    code { background: #f0f3f7; border-radius: 2px; padding: 1px 3px; font: 9pt Consolas, monospace; overflow-wrap: anywhere; }
+    a { color: #174e8c; text-decoration: none; }
+    .subtitle { color: #566579; font-size: 12pt; margin-bottom: 20pt; }
+    .note { background: #f2f6fb; border-left: 3px solid #3c72aa; padding: 7pt 10pt; margin: 9pt 0 12pt; }
+    .page-break { page-break-before: always; }
+    .small { color: #5b6675; font-size: 9pt; }
+    @media print { a { color: #174e8c; } }
+  </style>
+</head>
+<body>
+  <h1>MyGarage: React-flow, læringsmål og overvejelser</h1>
+  <p class="subtitle">Gennemgang af projektets kode, dataflow og fordele/ulemper ved de anvendte løsninger</p>
+
+  <h2>Del 1 – Flowet i din kode og læringsmålene</h2>
+  <h3>Overblik over flowet</h3>
+  <p>Projektet er en React-SPA til MyGarage. Appen starter i <a href="frontend/src/main.jsx">main.jsx</a>, hvor <code>BrowserRouter</code> gør det muligt at skifte side uden fuld genindlæsning. Den renderer <a href="frontend/src/App.jsx">App.jsx</a>, som samler login-state, navigation og routes.</p>
+  <ol>
+    <li>Brugeren logger ind i <a href="frontend/src/pages/login/login.jsx">login.jsx</a>.</li>
+    <li>Loginformularen kalder en callback, som sendes ind som prop fra <code>App</code>.</li>
+    <li><a href="frontend/src/services/apiFacade.js">apiFacade.js</a> sender loginoplysninger til backend og gemmer JWT-tokenet i <code>localStorage</code>.</li>
+    <li><code>App</code> opdaterer login-state og navigerer til dashboardet.</li>
+    <li><a href="frontend/src/routes/protectedRoutes.jsx">protectedRoutes.jsx</a> afgør, om det beskyttede dashboard må vises.</li>
+    <li>Dashboardets undersider henter eller ændrer data gennem API-funktionerne og opdaterer React-state.</li>
+  </ol>
+
+  <h3>1. App, routing og navigation</h3>
+  <p>I <a href="frontend/src/main.jsx">main.jsx</a> bliver <code>App</code> pakket ind i <code>&lt;BrowserRouter&gt;</code>. Det giver routeren adgang til URL’en og gør client-side navigation mulig.</p>
+  <p>I <a href="frontend/src/App.jsx">App.jsx</a>:</p>
+  <ul>
+    <li><code>App()</code> modtager ingen props og returnerer route-træet som JSX.</li>
+    <li><code>isLoggedIn</code> initialiseres med <code>facade.loggedIn()</code>, som undersøger, om der er et gyldigt token.</li>
+    <li><code>username</code> initialiseres som <code>null</code>.</li>
+    <li><code>isAdmin</code> beregnes ud fra login-status og brugerens rolle i tokenet.</li>
+    <li><code>useNavigate()</code> giver funktioner adgang til at navigere programmatisk.</li>
+  </ul>
+  <p>Routes i projektet:</p>
+  <ul>
+    <li><code>/login</code> viser loginformularen, hvis man ikke allerede er logget ind.</li>
+    <li><code>/register</code> viser registreringsformularen.</li>
+    <li><code>/dashboard</code> er en beskyttet route med et indlejret layout.</li>
+    <li>Under dashboardet findes blandt andet <code>services</code>, <code>admin</code>, <code>cars</code> og <code>cars/import</code>.</li>
+    <li><code>/</code> viderestiller til login eller dashboard; ukendte paths sendes videre til <code>/</code>.</li>
+  </ul>
+  <p>Dashboardets indlejrede routes bruger <code>DashboardLayout</code> og <code>&lt;Outlet /&gt;</code> i <a href="frontend/src/pages/dahsboard/dashboard.jsx">dashboard.jsx</a>. Layoutet viser <a href="frontend/src/components/DashboardHeader.jsx">DashboardHeader</a> og derefter indholdet for den valgte under-route.</p>
+  <p>Projektet bruger React Router med komponentbaserede routes. Du bruger ikke <code>exact</code>-prop; de konkrete indlejrede route paths bestemmer matchningen.</p>
+
+  <h3>2. Login, token og beskyttede sider</h3>
+  <p><code>Login({ onLogin })</code> i <a href="frontend/src/pages/login/login.jsx">login.jsx</a> modtager callbacken <code>onLogin</code> fra <code>App</code> og returnerer formularens JSX. Den har <code>username</code>, <code>password</code> og <code>message</code> som lokal state. <code>handleLogin(e)</code> modtager submit-eventet, kalder <code>e.preventDefault()</code>, rydder fejlbeskeden og kalder <code>onLogin(username, password)</code>. Hvis callbacken fejler, sættes en fejlbesked i komponentens state. Loginfelterne er kontrollerede inputs: deres <code>value</code> kommer fra state, og <code>onChange</code> opdaterer state.</p>
+  <p><code>handleLogin(username, password)</code> i <a href="frontend/src/App.jsx">App.jsx</a> modtager brugernavn og password fra loginformularen, venter på <code>facade.login(...)</code>, gemmer brugernavnet i <code>App</code>-state, sætter <code>isLoggedIn</code> til <code>true</code> og navigerer til <code>/dashboard</code>. Funktionen returnerer ikke en værdi eksplicit.</p>
+  <p><code>facade.login(username, password)</code> i <a href="frontend/src/services/apiFacade.js">apiFacade.js</a> modtager brugernavn og password, sender en <code>POST</code>-request til <code>/auth/login</code> med JSON i request body og returnerer JSON-objektet fra backend. Den kaster en fejl ved en ikke-successful HTTP-status eller hvis svaret ikke indeholder et token. Som sideeffekt gemmer den tokenet gennem <code>setToken()</code> i <code>localStorage</code>.</p>
+  <p>I <a href="frontend/src/services/apiFacade.js">apiFacade.js</a> udfører <code>setToken(token)</code> lagring, <code>getToken()</code> returnerer tokenet eller <code>null</code>, <code>logout()</code> fjerner tokenet, og <code>getTokenData()</code> forsøger at afkode JWT’ens payload. <code>loggedIn()</code> undersøger tokenet og dets eventuelle <code>exp</code>-felt. <code>getUserRoles()</code> returnerer roller som et array, og <code>hasUserAccess(neededRole, isLoggedIn)</code> returnerer en boolean.</p>
+  <p><code>fetchData(url, options)</code> tilføjer <code>Authorization: Bearer &lt;token&gt;</code> til API-kald, når der findes et token. <code>ProtectedRoute()</code> i <a href="frontend/src/routes/protectedRoutes.jsx">protectedRoutes.jsx</a> modtager ingen props og returnerer enten <code>&lt;Outlet /&gt;</code> eller en <code>&lt;Navigate&gt;</code> til login.</p>
+  <div class="note"><strong>Sikkerhed:</strong> JWT’en afkodes i browseren for at læse payload og roller. Det er ikke det samme som at validere signaturen; serveren skal stadig håndhæve adgangskontrol. <code>localStorage</code> er nemt at bruge, men JavaScript på siden kan læse det. <code>HttpOnly</code>-cookies begrænser den adgang, men har andre krav, blandt andet omkring cookie- og CSRF-konfiguration. Same Origin Policy og CORS er browser-/serverregler, og backendens CORS-konfiguration fremgår ikke af den gennemgåede kode.</div>
+
+  <h3>3. Props og lifting state</h3>
+  <p>Props bruges til at sende værdier og funktioner fra en forælder til et barn. Eksempler:</p>
+  <ul>
+    <li><code>App</code> sender <code>onLogin</code> til <code>Login</code>.</li>
+    <li><code>App</code> sender <code>isAdmin</code>, <code>onLogout</code> og <code>onOpenAdmin</code> til <code>DashboardLayout</code>, som sender dem videre til <a href="frontend/src/components/DashboardHeader.jsx">DashboardHeader</a>.</li>
+    <li><code>App</code> sender <code>username</code> til <code>Services</code> og <code>ShowCars</code>.</li>
+    <li><code>ShowCars</code> sender <code>cars</code> og <code>onDelete</code> til <a href="frontend/src/components/carList.jsx">CarList</a>, som sender bil og callback videre til <a href="frontend/src/components/CarCard.jsx">CarCard</a>.</li>
+    <li><code>Services</code> sender en modification og state-opdateringsfunktioner til <a href="frontend/src/components/ModificationCard.jsx">ModificationCard</a>.</li>
+  </ul>
+  <p>Komponenterne bruger destructuring, fx <code>function DashboardHeader({ isAdmin, onLogout, onOpenAdmin })</code>. Her udtrækkes værdierne direkte fra props-objektet.</p>
+  <p><strong>Lifting state:</strong> <code>App</code> ejer login-state og brugernavn, mens loginformularen ejer de aktuelle inputværdier. <code>App</code> sender en callback ned som prop, så barnet kan bede forælderen om at udføre login. I bilflowet ejer <code>ShowCars</code> bil-listen; barnet kalder <code>onDelete</code>, hvorefter forælderen opdaterer state.</p>
+  <p>Prop drilling er, når props sendes gennem flere lag, der ikke nødvendigvis selv bruger værdien. Her er kæderne forholdsvis korte. Ved større behov kunne Context eller en state-management-løsning overvejes. Lifting state giver én komponent ejerskab over den delte sandhed og hjælper med konsistente visninger.</p>
+
+  <h3>4. useState, events og kontrollerede formularer</h3>
+  <p><code>useState(initialValue)</code> opretter lokal state og returnerer <code>[værdi, setter]</code>. Når setter-funktionen kaldes, planlægger React en ny render, hvor JSX’en viser den nye værdi.</p>
+  <p>Eksempler fra projektet:</p>
+  <ul>
+    <li><a href="frontend/src/pages/login/login.jsx">login.jsx</a>: <code>username</code>, <code>password</code> og <code>message</code>.</li>
+    <li><a href="frontend/src/pages/register/register.jsx">register.jsx</a>: inputfelter, fejl, succesbesked og loading-state.</li>
+    <li><a href="frontend/src/pages/dahsboard/showCars.jsx">showCars.jsx</a>: biler, fejl og loading.</li>
+    <li><a href="frontend/src/pages/dahsboard/services.jsx">services.jsx</a>: biler, service records, valgt bil, modifications og formular-state.</li>
+    <li><a href="frontend/src/pages/dahsboard/importCar.jsx">importCar.jsx</a>: registreringsnummer, besked og importeret bil.</li>
+  </ul>
+  <p>Et kontrolleret input i login ser sådan ud:</p>
+  <p><code>&lt;input value={username} onChange={e =&gt; setUsername(e.target.value)} /&gt;</code></p>
+  <p>Her er <code>e</code> React-eventet. <code>e.target</code> er inputfeltet, og <code>e.target.value</code> er den indtastede værdi. Ved formular-submit bruges <code>e.preventDefault()</code> for at stoppe browserens normale sidegenindlæsning.</p>
+  <p><code>Register</code> i <a href="frontend/src/pages/register/register.jsx">register.jsx</a> bruger <code>required</code>, kontrollerer at password og bekræftelse matcher, viser fejl/succes via state og bruger <code>loading</code> til at deaktivere knappen. Ved succes nulstilles felterne. Registreringsnummeret i <a href="frontend/src/pages/dahsboard/importCar.jsx">importCar.jsx</a> normaliseres til store bogstaver og uden mellemrum.</p>
+  <p>Der er også conditional rendering: loginfejl, registreringsbeskeder, loading/fejl/tom liste/billiste på bilsiden, en importeret bil, en betinget modifications-formular og en admin-knap, der kun vises for admin.</p>
+
+  <h3>5. useEffect og datahentning</h3>
+  <p>I <a href="frontend/src/pages/dahsboard/showCars.jsx">showCars.jsx</a> bruges en effekt med <code>[username]</code>. Den kører efter første render og igen, når <code>username</code> ændres. Den returnerer ingen cleanup-funktion.</p>
+  <p>I <a href="frontend/src/pages/dahsboard/services.jsx">services.jsx</a> er der to effekter:</p>
+  <ol>
+    <li>Når <code>username</code> ændres, hentes brugerens biler og service records sammen med <code>Promise.all</code>.</li>
+    <li>Når <code>username</code> eller <code>refreshMods</code> ændres, hentes modifications.</li>
+  </ol>
+  <p><code>refreshMods</code> øges efter en ny modification er oprettet, hvilket får den anden effekt til at hente listen igen. Et tomt dependency-array <code>[]</code> betyder normalt, at effekten kører efter første render. Der er ikke et sådant eksempel i appen. Der er heller ikke en cleanup-funktion; den er relevant ved fx timers, subscriptions eller requests, der skal afbrydes.</p>
+
+  <h3>6. Lister, keys og dynamiske rækker</h3>
+  <p><a href="frontend/src/components/carList.jsx">CarList</a> laver et <code>CarCard</code> for hver bil med <code>.map()</code>. <a href="frontend/src/pages/dahsboard/services.jsx">Services</a> laver knapper for biler og <code>ModificationCard</code>-komponenter for modifications. Der bruges stabile ID’er som <code>key={car.id}</code> og <code>key={modification.id}</code>.</p>
+  <p>Keys hjælper React med at forstå, hvilke elementer der er tilføjet, fjernet eller ændret, så DOM-opdateringer kan matches korrekt. Uden stabile keys kan elementernes interne state eller fokus blive knyttet forkert, når listen ændres.</p>
+  <p>Der bruges ikke tilfældige keys i projektet, og det er som regel bedst. Hvis data mangler et ID, kan du generere et én gang, når posten oprettes, og gemme ID’et sammen med posten. Generér ikke <code>Math.random()</code> direkte inde i renderingen, og brug ikke array-index som key, hvis listen kan ændres eller sorteres.</p>
+
+  <h3>7. CRUD og API-flow</h3>
+  <p>CRUD betyder Create, Read, Update og Delete. Din kode indeholder tydelige eksempler på Create, Read og Delete. Jeg fandt ikke en funktion til at redigere en eksisterende bil eller modification, så Update ser ikke ud til at være implementeret i frontend-flowet.</p>
+  <p>API-adressen kommer fra <code>import.meta.env.VITE_API_URL</code>. API-funktionerne er i <a href="frontend/src/services/api.js">api.js</a>, mens den generelle request-funktion er i <a href="frontend/src/services/apiFacade.js">apiFacade.js</a>.</p>
+  <p><strong><code>fetchData(url, options = {})</code></strong> modtager endpoint-sti og eventuelle HTTP-options. Den bygger URL’en, tilføjer accept-header og JWT-header, JSON-koder objekter i body og kalder <code>fetch</code>. Den returnerer JSON-svaret eller <code>null</code> ved HTTP <code>204</code>, og kaster en <code>Error</code> ved ikke-successful status.</p>
+  <ul>
+    <li><strong>Read biler:</strong> <code>ShowCars</code> kalder <code>facade.fetchData('/cars/user/...')</code>. Svaret sendes til <code>setCars</code> og vises via <code>CarList</code>.</li>
+    <li><strong>Delete bil:</strong> <code>handleDeleteCar(id)</code> kalder <code>deleteCar(id)</code>. Når backend-kaldet lykkes, filtreres bilen ud af lokal state. Ved fejl vises beskeden.</li>
+    <li><strong>Read service records:</strong> <code>Services</code> henter biler og records parallelt. Records bruges til at beregne bilens samlede serviceudgifter.</li>
+    <li><strong>Create modification:</strong> <code>handleCreateModification(event)</code> forhindrer standard-submit, kalder <code>createModification(selectedCar.id, newModification)</code>, nulstiller formularen og øger <code>refreshMods</code>.</li>
+    <li><strong>Delete modification:</strong> <code>ModificationCard</code> kalder <code>deleteModification(id)</code>. Ved succes opdaterer den listen via <code>setModifications</code>-callbacken fra props.</li>
+    <li><strong>Importer bil:</strong> <code>importCar(registrationNumber)</code> sender en <code>POST</code> via <code>fetchData</code>. Svaret gemmes som <code>car</code>-state og vises i en <code>CarCard</code>.</li>
+  </ul>
+  <p><code>register(username, password)</code> i <a href="frontend/src/services/api.js">api.js</a> bruger et direkte <code>fetch</code>-kald og returnerer JSON-svaret. <code>createModification(carId, newModification)</code> sender data og konverterer <code>cost</code> til et tal. <code>deleteModification(id)</code> og <code>deleteCar(id)</code> sender DELETE-requests.</p>
+  <p>Jeg fandt ikke JSON Server-opsætning eller en JSON Server-afhængighed i <a href="frontend/package.json">package.json</a>; koden viser, at appen kalder en API, men ikke at API’en er sat op med JSON Server. Service records bliver hentet og brugt til at beregne totalen, men ser ikke ud til at blive vist som individuelle kort. <a href="frontend/src/components/ServiceRecordCard.jsx">ServiceRecordCard.jsx</a> findes, men ser ikke ud til at blive brugt i den aktuelle services-side.</p>
+
+  <h3>Metoder og komponenter: modtagelse, returværdi og hvor data sendes hen</h3>
+  <p>Komponentfunktioner returnerer JSX til React, mens event-handlere typisk returnerer en Promise eller ingen eksplicit værdi. De bruger props, state setters og API-kald til at sende data videre.</p>
+  <table>
+    <thead><tr><th>Metode/komponent</th><th>Modtager</th><th>Returnerer eller sender videre</th></tr></thead>
+    <tbody>
+      <tr><td><code>App()</code> i <a href="frontend/src/App.jsx">App.jsx</a></td><td>Ingen props.</td><td>Returnerer route-JSX. <code>handleLogin</code> og <code>handleLogout</code> ændrer app-state og navigerer.</td></tr>
+      <tr><td><code>handleLogin(username, password)</code></td><td>Brugernavn og password fra <code>Login</code>.</td><td>Afventer <code>facade.login</code>, opdaterer brugernavn/login-state og navigerer til dashboard. Returnerer ingen værdi eksplicit.</td></tr>
+      <tr><td><code>handleLogout()</code></td><td>Ingen argumenter.</td><td>Kalder <code>facade.logout</code>, sætter login-state til false og navigerer til login. Returnerer ingen værdi eksplicit.</td></tr>
+      <tr><td><code>ProtectedRoute()</code> i <a href="frontend/src/routes/protectedRoutes.jsx">protectedRoutes.jsx</a></td><td>Ingen props.</td><td>Returnerer <code>&lt;Outlet /&gt;</code> ved login eller <code>&lt;Navigate /&gt;</code> til login.</td></tr>
+      <tr><td><code>DashboardLayout({ isAdmin, onLogout, onOpenAdmin })</code> i <a href="frontend/src/pages/dahsboard/dashboard.jsx">dashboard.jsx</a></td><td>Admin-flag og to callbacks.</td><td>Returnerer header plus <code>&lt;Outlet /&gt;</code>. Sender de tre props videre til <code>DashboardHeader</code>.</td></tr>
+      <tr><td><code>Dashboard({ onImport, showCars, showServices })</code></td><td>Tre navigation-callbacks fra <code>App</code>.</td><td>Returnerer dashboardkort. Knapperne kalder callbacks; komponenten navigerer ikke selv.</td></tr>
+      <tr><td><code>DashboardHeader({ isAdmin, onLogout, onOpenAdmin })</code> i <a href="frontend/src/components/DashboardHeader.jsx">DashboardHeader.jsx</a></td><td>Admin-flag og callbacks.</td><td>Returnerer header-JSX. Knapperne kalder <code>onOpenAdmin</code> eller <code>onLogout</code>.</td></tr>
+      <tr><td><code>Login({ onLogin })</code> og <code>handleLogin(e)</code></td><td>Callback fra <code>App</code>; handleren modtager form-event.</td><td>Komponenten returnerer formular-JSX. Handleren kalder <code>onLogin(username, password)</code>; ved fejl sætter den message-state.</td></tr>
+      <tr><td><code>Register()</code> og <code>handleRegister(e)</code> i <a href="frontend/src/pages/register/register.jsx">register.jsx</a></td><td>Ingen props; handleren modtager form-event og læser state-felterne.</td><td>Komponenten returnerer formular-JSX. Handleren validerer, kalder <code>register</code>, viser succes/fejl, nulstiller felter ved succes og afslutter loading-state i <code>finally</code>.</td></tr>
+      <tr><td><code>register(username, password)</code> i <a href="frontend/src/services/api.js">api.js</a></td><td>Brugernavn og password.</td><td>POST’er til auth-register-endpointet og returnerer parsed JSON. Kaster fejl ved ikke-successful status.</td></tr>
+      <tr><td><code>ShowCars({ username })</code> i <a href="frontend/src/pages/dahsboard/showCars.jsx">showCars.jsx</a></td><td>Brugernavn fra <code>App</code>.</td><td>Returnerer skærm med loading, fejl, tom tilstand eller <code>CarList</code>. Effekten sender hentede biler til <code>setCars</code>.</td></tr>
+      <tr><td><code>handleDeleteCar(id)</code></td><td>Bilens ID fra callbacken i <code>CarCard</code>.</td><td>Afventer <code>deleteCar(id)</code>, filtrerer bilen fra <code>cars</code>-state ved succes og gemmer fejl ved afvisning.</td></tr>
+      <tr><td><code>CarList({ cars, onDelete })</code> i <a href="frontend/src/components/carList.jsx">carList.jsx</a></td><td>Bil-array og slette-callback.</td><td>Returnerer en <code>CarCard</code> per bil og sender bil samt callback videre.</td></tr>
+      <tr><td><code>CarCard({ car, onDelete })</code> i <a href="frontend/src/components/CarCard.jsx">CarCard.jsx</a></td><td>Et bil-objekt og valgfri slette-callback.</td><td>Returnerer bilens detaljer. Hvis callbacken findes, kalder sletteknappen den med <code>car.id</code>.</td></tr>
+      <tr><td><code>Import()</code> og <code>handleImport(e)</code> i <a href="frontend/src/pages/dahsboard/importCar.jsx">importCar.jsx</a></td><td>Ingen props; handleren modtager form-event og læser registreringsnummer fra state.</td><td>Komponenten returnerer importformular og eventuel <code>CarCard</code>. Handleren kalder <code>importCar(registrationNumber)</code>, sætter bil/besked og nulstiller input ved succes.</td></tr>
+      <tr><td><code>importCar(registrationNumber)</code> i <a href="frontend/src/services/import.js">import.js</a></td><td>Registreringsnummer.</td><td>POST’er via <code>facade.fetchData</code> til import-endpoint og returnerer API-resultatet til importformularen.</td></tr>
+      <tr><td><code>Services({ username })</code> i <a href="frontend/src/pages/dahsboard/services.jsx">services.jsx</a></td><td>Brugernavn fra <code>App</code>.</td><td>Returnerer services-dashboardet. Effekterne henter biler, records og modifications og afleverer dem til state setters.</td></tr>
+      <tr><td><code>handleCreateModification(event)</code></td><td>Form-event; bruger valgt bil og formularens state.</td><td>Kalder <code>createModification</code>, nulstiller formularen, lukker den, rydder fejl og øger <code>refreshMods</code>. Ved fejl sættes error-state.</td></tr>
+      <tr><td><code>createModification(carId, newModification)</code> i <a href="frontend/src/services/api.js">api.js</a></td><td>Bil-ID og formularobjekt.</td><td>POST’er data med numerisk <code>cost</code> gennem <code>fetchData</code> og returnerer API-resultatet til handleren.</td></tr>
+      <tr><td><code>ModificationCard({ modification, setModifications, setError })</code> i <a href="frontend/src/components/ModificationCard.jsx">ModificationCard.jsx</a></td><td>Modification-objekt og to callbacks.</td><td>Returnerer kort-JSX. Slettehandleren kalder API’et; ved succes filtrerer den posten fra forælderens state, og ved fejl afleverer den beskeden til <code>setError</code>.</td></tr>
+      <tr><td><code>deleteModification(id)</code> og <code>deleteCar(id)</code></td><td>ID for modification eller bil.</td><td>Sender DELETE gennem <code>fetchData</code> og returnerer dets resultat, ofte <code>null</code> ved HTTP 204.</td></tr>
+      <tr><td><code>formatCurrency(value)</code>, <code>formatDate(value)</code>, <code>compareDatesDescending(a, b)</code>, <code>formatMileage(value)</code> i <a href="frontend/src/shared/formatters.jsx">formatters.jsx</a></td><td>Tal, dato eller to datoer.</td><td>Returnerer henholdsvis DKK-tekst, lokal dato-tekst, numerisk sorteringsforskel og kilometer-tekst. Resultaterne vises i UI-kort.</td></tr>
+    </tbody>
+  </table>
+  <p>I <a href="frontend/src/services/import.js">import.js</a> findes desuden <code>imprtCar(registrationNumber, token)</code>, der tager både registreringsnummer og token og udfører et direkte fetch-kald. Den aktive side bruger dog <code>importCar(registrationNumber)</code> gennem facaden; <code>imprtCar</code> ser derfor ud til ikke at være en del af det aktive flow.</p>
+
+  <h3>8. CSS, responsivt design og stylingværktøjer</h3>
+  <p>Stylingen er almindelig CSS fordelt på globale styles og komponent-/sidefiler. Der er eksempler på Flexbox, CSS Grid og media queries. Services-layoutet bruger grid, mens globale styles og headeren bruger Flexbox. Breakpoints findes blandt andet i <a href="frontend/src/index.css">index.css</a> og komponentstyles.</p>
+  <p>Jeg fandt ikke CSS Modules, Bootstrap eller Tailwind i frontend-koden. CSS Modules giver lokal afgrænsning af klassenavne. En toolkit som Bootstrap eller Tailwind kan gøre det hurtigere at bygge ensartede layouts, men tilføjer også konventioner og eventuelt afhængigheder. Almindelig CSS giver direkte kontrol, men kræver disciplin omkring navngivning og genbrug.</p>
+
+  <h3>9. Læringsmål – kort status</h3>
+  <table>
+    <thead><tr><th>Emne</th><th>Hvordan det ses i koden</th></tr></thead>
+    <tbody>
+      <tr><td><code>useState</code></td><td>Formularer, login, fejl/loading, biler, valgt bil og modifications.</td></tr>
+      <tr><td>Props</td><td>Værdier og callbacks sendes mellem <code>App</code>, sider og UI-komponenter.</td></tr>
+      <tr><td>Lifting state</td><td>Forældre ejer state og sender callbacks ned, fx bil-sletning fra <code>ShowCars</code>.</td></tr>
+      <tr><td>Lists og keys</td><td><code>.map()</code> opretter bil- og modification-lister med stabile ID-keys.</td></tr>
+      <tr><td><code>useEffect</code></td><td>Henter biler, service records og modifications, når afhængigheder ændres. Ingen cleanup-eksempel fundet.</td></tr>
+      <tr><td>Input og events</td><td><code>onChange</code>, <code>onClick</code>, <code>onSubmit</code>, <code>e.target.value</code> og <code>preventDefault()</code>.</td></tr>
+      <tr><td>Kontrollerede formularer</td><td>Login, registrering, import og modification-formularer styres af React-state.</td></tr>
+      <tr><td>Validering</td><td><code>required</code>, password-match og talfeltets <code>min</code>/<code>step</code>.</td></tr>
+      <tr><td>CRUD</td><td>Read/Create/Delete findes; Update ser ikke ud til at være implementeret.</td></tr>
+      <tr><td>API og JWT</td><td>Login-token gemmes lokalt og sendes som Bearer-token af <code>fetchData</code>.</td></tr>
+      <tr><td>Routing</td><td>BrowserRouter, nested routes, Outlet, Navigate og beskyttet route.</td></tr>
+      <tr><td>Responsivt layout</td><td>CSS Flexbox, Grid og media queries bruges; ingen styling-toolkit identificeret.</td></tr>
+      <tr><td>CSS Modules</td><td>Ikke fundet i frontend-koden.</td></tr>
+      <tr><td>Query-parametre</td><td>Jeg fandt ikke brug af query-parametre i routes eller komponenter.</td></tr>
+      <tr><td>JSON Server</td><td>Jeg fandt ikke opsætning eller afhængighed til JSON Server.</td></tr>
+    </tbody>
+  </table>
+  <h3>To ting at være opmærksom på i din fremlæggelse</h3>
+  <ol>
+    <li><code>username</code> initialiseres som <code>null</code> i <code>App</code> og sættes ved nyt login. Efter genindlæsning kan tokenet stadig gøre brugeren logget ind, men <code>username</code> bliver ikke gendannet her. Sider, der returnerer tidligt, når <code>username</code> mangler, kan derfor undlade at hente brugerens data.</li>
+    <li>JWT <code>exp</code> angives normalt i sekunder. I <code>loggedIn()</code> sammenlignes den med <code>Date.now()</code> efter multiplikation med <code>10000</code>; det er værd at kontrollere, fordi den almindelige omregning fra sekunder til millisekunder er <code>1000</code>.</li>
+  </ol>
+  <p>Den centrale fortælling er: <strong>formular → event-handler → callback/side → API-funktion → backend → state-opdatering → ny render</strong>.</p>
+
+  <div class="page-break"></div>
+  <h2>Del 2 – Fordele og ulemper ved hvert punkt</h2>
+  <p>Her vurderes både den konkrete løsning i projektet og de generelle valg, du kan forklare til eksamen.</p>
+
+  <h3>React-komponenter og dataflow</h3>
+  <table>
+    <thead><tr><th>Punkt</th><th>Fordele</th><th>Ulemper og overvejelser</th></tr></thead>
+    <tbody>
+      <tr><td><code>useState</code></td><td>Gør UI reaktivt: når <code>setState</code> kaldes, rendrer React komponenten igen med den nye værdi. I appen bruges det til formularer, login, biler, fejl og loading.</td><td>Mange separate state-værdier kan gøre en stor komponent svær at overskue. Opdateringer er ikke synkrone på den måde, at den nye værdi straks kan læses i samme funktion. Brug en updater-funktion, fx <code>setCars(prev =&gt; ...)</code>, når den nye værdi afhænger af den forrige.</td></tr>
+      <tr><td>Props</td><td>Giver tydeligt dataflow fra forælder til barn. Børn som <code>CarCard</code> og <code>DashboardHeader</code> kan genbruges med forskellige data.</td><td>Props kan blive svære at holde styr på, hvis de sendes gennem mange lag. Et barn kan ikke selv ændre en prop; det må kalde en callback fra forælderen.</td></tr>
+      <tr><td>Lifting state</td><td>Når en forælder ejer delt state, får flere børn adgang til samme sandhed. Fx ejer <code>ShowCars</code> bil-listen og håndterer sletning efter barnets callback. Det fremmer konsistens.</td><td>Forælderen kan blive overfyldt med state og logik. Hvis mange dybe komponenter deler data, kan prop drilling gøre flowet besværligt. Context kan hjælpe ved større behov, men er ikke nødvendigvis nødvendigt nu.</td></tr>
+      <tr><td>Prop drilling</td><td>I appen er det forholdsvis let at følge, hvem der ejer og sender data videre. Det er en fordel i en mindre app.</td><td><code>onDelete</code> sendes gennem <code>CarList</code> til <code>CarCard</code>, selvom <code>CarList</code> primært viser listen. Hvis kæden bliver længere, kan ændringer kræve tilpasning af flere komponenter.</td></tr>
+      <tr><td>Lister og keys</td><td><code>.map()</code> gør det nemt at vise data fra API’et. Stabile keys som <code>car.id</code> hjælper React med at genkende elementer, når lister ændres.</td><td>Hvis en post ikke har et stabilt ID, kan array-index give forkerte UI-opdateringer, når listen sorteres eller slettes fra. Tilfældige keys genereret ved hver render er også en dårlig idé.</td></tr>
+      <tr><td>Tilfældige keys</td><td>Et genereret ID kan bruges, hvis data ikke har et ID, og du opretter ID’et én gang og gemmer det med posten.</td><td>Det løser ikke problemet, hvis key’en genereres på ny ved hver render. Brug helst ID’er fra backend; generér kun et ID ved oprettelse, hvis nødvendigt.</td></tr>
+      <tr><td><code>useEffect</code></td><td>Gør det muligt at hente data, når en komponent vises eller dens afhængigheder ændres. Appens effekter reagerer på <code>username</code> og <code>refreshMods</code>.</td><td>Effekter kan give ekstra requests eller race conditions, hvis de ikke håndteres omhyggeligt. De skal have korrekte afhængigheder. Koden har ikke cleanup-eksempler; cleanup er vigtig ved timers, subscriptions eller requests, der skal afbrydes.</td></tr>
+      <tr><td>Dependency array</td><td><code>[username]</code> gør det tydeligt, at effekten skal reagere på brugernavnsændringer. Et tomt <code>[]</code> er nyttigt til engangsopsætning efter første render.</td><td>Forkert eller manglende afhængighed kan give stale værdier eller unødvendige gentagelser. I udvikling med Strict Mode kan React udføre effekten ekstra gange for at afdække problemer.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Formularer, events og input</h3>
+  <table>
+    <thead><tr><th>Punkt</th><th>Fordele</th><th>Ulemper og overvejelser</th></tr></thead>
+    <tbody>
+      <tr><td>Events og event-objekter</td><td><code>onChange</code>, <code>onSubmit</code> og <code>onClick</code> gør brugerinteraktioner direkte synlige. <code>e.target.value</code> giver inputværdien, og <code>preventDefault()</code> forhindrer sidegenindlæsning.</td><td>Event-handleren skal forstå, hvilket element eventet kommer fra. Ved mere komplekse formularer kan mange individuelle handlers blive gentagende.</td></tr>
+      <tr><td>Kontrollerede komponenter</td><td>React-state er kilden til inputværdierne. Det gør validering, nulstilling og betinget visning lettere, som i login-, register- og importformularerne.</td><td>Hver ændring udløser state-opdatering og render. Meget formular-state i en stor komponent kan gøre den tungere at vedligeholde; en dedikeret formular-komponent eller et formularbibliotek kan blive relevant senere.</td></tr>
+      <tr><td>Validering</td><td><code>required</code>, password-match og feltgrænser giver hurtig feedback og stopper nogle ugyldige input, før de sendes.</td><td>Browser- og frontendvalidering er ikke en sikkerhedsgrænse. Backend skal også validere alt. Valideringen er grundlæggende; fx håndteres loginfejl generisk, mens registrering viser backendens fejltekst.</td></tr>
+      <tr><td>Fejl- og loading-state</td><td>Brugeren får besked om, at noget indlæses eller fejlede. Registreringsknappen deaktiveres under requesten, så gentagne requests bliver mindre sandsynlige.</td><td>Der er ikke samme loading-state på alle skærme. Fejlbeskeder kan blive hængende, hvis de ikke nulstilles ved alle relevante handlinger.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>API, CRUD og data</h3>
+  <table>
+    <thead><tr><th>Punkt</th><th>Fordele</th><th>Ulemper og overvejelser</th></tr></thead>
+    <tbody>
+      <tr><td>CRUD</td><td>Appen har Read, Create og Delete: hentning af biler, oprettelse af modifications og sletning af biler/modifications.</td><td>Jeg fandt ikke Update-funktionalitet i de gennemgåede flows. Uden Update kan brugeren ikke rette eksisterende data fra appen.</td></tr>
+      <tr><td><code>fetchData</code>-facaden</td><td>Samler token, headers, JSON og HTTP-fejl ét sted. Det mindsker gentagelse i API-kald.</td><td>Facaden forudsætter i høj grad JSON-svar. Den håndterer <code>204</code>, men andre typer svar eller ugyldig JSON vil stadig give parsingfejl.</td></tr>
+      <tr><td>Opdatere state efter sletning</td><td>Efter bilsletning filtrerer <code>ShowCars</code> lokalt, så UI’et reagerer hurtigt uden at hente hele listen igen.</td><td>Hvis backend ændrer data anderledes end forventet, kan lokal state komme ud af sync. Det er vigtigt kun at opdatere efter et vellykket API-svar, som koden gør.</td></tr>
+      <tr><td>Opdatere modifications efter oprettelse</td><td><code>refreshMods</code> får dataeffekten til at hente den autoritative liste fra backend igen.</td><td>Det giver et ekstra netværkskald. Alternativet er at tilføje svaret fra oprettelsen direkte til state, hvis backend returnerer den færdige post.</td></tr>
+      <tr><td><code>Promise.all</code></td><td>Biler og service records hentes parallelt, så den samlede ventetid typisk bliver kortere end ved to sekventielle requests.</td><td>Hvis ét kald fejler, fejler hele <code>Promise.all</code>, selvom det andet lykkedes. Hvis data skal vises uafhængigt, kan separate fejltilstande være bedre.</td></tr>
+      <tr><td>JSON Server/mock API</td><td>En mockserver er nyttig til udvikling og demonstration af CRUD uden en fuld backend.</td><td>Jeg fandt ikke en JSON Server-opsætning. Den synlige kode kalder en konfigureret API-adresse; sig ikke, at appen bruger JSON Server, medmindre det findes et andet sted.</td></tr>
+      <tr><td>Service records</td><td>Data hentes og bruges til at beregne samlede udgifter for den valgte bil.</td><td>De enkelte service records ser ikke ud til at blive vist. <code>ServiceRecordCard</code> findes, men er ikke brugt i den viste services-komponent.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Routing, login og sikkerhed</h3>
+  <table>
+    <thead><tr><th>Punkt</th><th>Fordele</th><th>Ulemper og overvejelser</th></tr></thead>
+    <tbody>
+      <tr><td>SPA-routing</td><td>React Router skifter visning uden fuld sidegenindlæsning. Indlejrede routes gør det muligt at dele dashboard-layout mellem undersider.</td><td>Client-side routing erstatter ikke server-side adgangskontrol. Backend skal kontrollere brugerens token og rettigheder.</td></tr>
+      <tr><td>Beskyttede routes</td><td><code>ProtectedRoute</code> stopper almindelig navigation til dashboardet, hvis <code>loggedIn()</code> returnerer <code>false</code>.</td><td>En route-guard i browseren er primært UI-kontrol. Den beskytter ikke API’et alene; backend skal afvise uautoriserede requests.</td></tr>
+      <tr><td>JWT i <code>localStorage</code></td><td>Det er enkelt at gemme tokenet og genbruge det i API-kald efter navigation eller genindlæsning.</td><td>JavaScript på siden kan læse <code>localStorage</code>; ved XSS kan tokenet derfor være udsat. <code>HttpOnly</code>-cookies begrænser JavaScript-adgang, men kræver korrekt cookie- og CSRF-håndtering.</td></tr>
+      <tr><td>Roller fra JWT</td><td>Rollen kan bruges til at vise/skjule admin-UI, fx admin-knappen.</td><td>Rollen fra browserens token må ikke være eneste adgangskontrol. Backend skal selv kontrollere rollen på beskyttede endpoints.</td></tr>
+      <tr><td>Gendannelse af login-state</td><td>Tokenet undersøges, når <code>App</code> starter, så loginstatus kan overleve en genindlæsning.</td><td><code>username</code> initialiseres stadig som <code>null</code> og ser kun ud til at blive sat ved nyt login. Efter genindlæsning kan brugeren være logget ind, men sider, der kræver <code>username</code>, kan undlade at hente data.</td></tr>
+      <tr><td>Tokenets <code>exp</code></td><td>Udløbne tokens bør afvises, så appen ikke behandler en udløbet session som aktiv.</td><td>Koden ganger <code>exp</code> med <code>10000</code>; JWT-<code>exp</code> er normalt sekunder, som omregnes til millisekunder med <code>1000</code>. Det er værd at kontrollere.</td></tr>
+      <tr><td>CORS og Same Origin Policy</td><td>Reglerne begrænser, hvilke sites browseren må lade kommunikere med hinanden, og serveren kan eksplicit tillade relevante origins.</td><td>CORS er ikke autentificering eller autorisation. Backendens CORS-opsætning kan ikke vurderes ud fra frontend-koden alene.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Styling og arkitektur</h3>
+  <table>
+    <thead><tr><th>Punkt</th><th>Fordele</th><th>Ulemper og overvejelser</th></tr></thead>
+    <tbody>
+      <tr><td>Flexbox</td><td>Velegnet til at placere elementer på én dimension, fx rækker i en header, og justere alignment.</td><td>Mere komplekse todimensionelle layouts kan være tydeligere med Grid.</td></tr>
+      <tr><td>CSS Grid</td><td>Godt til kolonne- og kortlayouts, der tilpasses skærmstørrelser. <code>auto-fit</code>/<code>minmax</code> kan give fleksible kolonner.</td><td>Grid kræver, at man tænker over både kolonner og rækker; til simpel rækkefordeling kan Flexbox være enklere.</td></tr>
+      <tr><td>Media queries</td><td>Gør det muligt at ændre layout ved bestemte skærmstørrelser. Der er breakpoints i stylesheets.</td><td>Breakpoints bør vælges ud fra, hvornår layoutet faktisk bryder sammen. Små og store skærme bør testes.</td></tr>
+      <tr><td>Almindelig CSS</td><td>Ingen ekstra styling-afhængighed; direkte kontrol over styles.</td><td>Klassenavne er globale, så de kan kollidere, og styling kan blive sværere at afgrænse, når projektet vokser.</td></tr>
+      <tr><td>CSS Modules</td><td>Ville give lokalt afgrænsede klassescope og mindske risikoen for navnekollisioner.</td><td>Ikke brugt i den gennemgåede kode. Det tilføjer en bestemt organisering og build-konfiguration, så det er ikke nødvendigvis en fordel i en lille app.</td></tr>
+      <tr><td>Bootstrap/Tailwind</td><td>Kan give hurtig adgang til genbrugelige komponenter eller utility-klasser og ensartet design.</td><td>Kan tilføje afhængigheder, indlæringsomkostninger og mange klasser/konventioner. De fjerner ikke behovet for at forstå CSS eller responsivt design.</td></tr>
+      <tr><td>JSON Server</td><td>God til undervisning og prototyper, fordi CRUD hurtigt kan afprøves mod en simpel API.</td><td>Ikke nødvendigvis repræsentativ for produktionens krav til autentificering, adgangskontrol og forretningslogik. Den er ikke synligt konfigureret i projektet.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Kort konklusion</h3>
+  <p>Dine stærkeste eksempler er <strong>props og callbacks</strong>, <strong>kontrollerede formularer</strong>, <strong>dynamiske lister med stabile keys</strong>, <strong>API-kald med loading/error-state</strong>, <strong>beskyttede routes</strong> og <strong>responsiv CSS</strong>. De vigtigste forbehold er, at Update ikke ser ud til at være implementeret, JSON Server og CSS Modules ikke er fundet, service records ikke vises enkeltvis, og frontendens route-/rollechecks ikke kan erstatte backendens sikkerhedskontrol.</p>
+  <p class="small">Dokumentet er samlet ud fra gennemgangen af frontend-koden. Filhenvisningerne øverst i dokumentet peger på projektets relative filstier.</p>
+</body>
+</html>

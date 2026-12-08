@@ -1,9 +1,13 @@
 import './CarCard.css';
 
-function CarCard({ car }) {
+function CarCard({ car, onDelete }) {
   return (
     <div className="car-card">
-  
+      {onDelete && (
+        <button type="button" onClick={() => onDelete(car.id)}>
+          Slet bil
+        </button>
+      )}
       <h3>{car.brand} {car.model}</h3>
 
       <p>

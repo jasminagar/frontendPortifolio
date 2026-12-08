@@ -1,4 +1,4 @@
-import facade from "./apiFacade";
+import facade from "./apiSecurity";
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -37,6 +37,12 @@ export async function createModification(carId, newModification) {
 
 export async function deleteModification(id) {
   return await facade.fetchData(`/modifications/delete/${id}`, {
+    method: 'DELETE'
+  });
+}
+
+export async function deleteCar(id){
+  return await facade.fetchData(`/cars/delete/${id}`, {
     method: 'DELETE'
   });
 }

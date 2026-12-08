@@ -1,4 +1,4 @@
-import facade from "./apiFacade";
+import facade from "./apiSecurity";
 
 const API_URL = import.meta.env.VITE_API_URL
 

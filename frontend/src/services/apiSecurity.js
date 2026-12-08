@@ -47,16 +47,8 @@ function loggedIn() {
 
   const tokenData = getTokenData();
 
-  // Acceptere tokens uden JWT format. Ved ikke om det skal beholdes eller ej.
-  if (!tokenData) {
-    if (token.split('.').length === 1) return true;
-
-    logout();
-    return false;
-  }
-
   if (typeof tokenData.exp === 'number') {
-    const isValid = tokenData.exp * 10000 > Date.now();
+    const isValid = tokenData.exp * 1000 > Date.now();
 
     if (!isValid) logout();
 

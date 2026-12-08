@@ -1,6 +1,6 @@
 import './ModificationCard.css';
 import { formatCurrency, formatDate } from '../shared/formatters';
-import { deleteModification } from '../services/api';
+import { deleteModification } from '../services/apiRequests';
 
 function ModificationCard({ modification, setModifications, setError }) {
   const handleDeleteModification = async (id) => {

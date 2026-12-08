@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import ServiceRecordCard from '../../components/ServiceRecordCard';
 import ModificationCard from '../../components/ModificationCard';
-import facade from '../../services/apiFacade';
+import facade from '../../services/apiSecurity';
 import { compareDatesDescending, formatCurrency } from '../../shared/formatters';
 import './services.css';
-import { createModification } from '../../services/api';
+import { createModification } from '../../services/apiRequests';
 
 const emptyModification = {
   name: '',
@@ -102,7 +102,6 @@ function Services({ username }) {
 
   return (
     <main className="services-dashboard">
-      <h1>MyGarage – Dashboard</h1>
       <h2>Vælg en bil</h2>
 
       {error && <p role="alert">{error}</p>}
