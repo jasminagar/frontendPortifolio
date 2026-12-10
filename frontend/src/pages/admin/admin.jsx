@@ -95,7 +95,10 @@ function AdminPage() {
         {userError && <p role="alert">{userError}</p>}
         {userLoading && <p>Henter bruger {userSearchUsername.trim()}...</p>}
         {userSearchCompleted && !userError && (
-          <pre>{JSON.stringify(user, null, 2)}</pre>
+          <details>
+            <summary>Vis JSON-svar</summary>
+            <pre>{JSON.stringify(user, null, 2)}</pre>
+          </details>
         )}
       </section>
 
@@ -121,7 +124,12 @@ function AdminPage() {
       {!loading && !error && searchedUsername && cars.length === 0 && (
         <p>Der blev ikke fundet biler for {searchedUsername}.</p>
       )}
-      {!loading && cars.length > 0 && <CarList cars={cars} onDelete={handleDeleteCar} deleting={deleting}  />}
+      {!loading && cars.length > 0 && (
+        <details>
+          <summary>Vis biler ({cars.length})</summary>
+          <CarList cars={cars} onDelete={handleDeleteCar} deleting={deleting} />
+        </details>
+      )}
       </section>
     </main>
   );
