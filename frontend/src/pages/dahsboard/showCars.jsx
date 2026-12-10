@@ -6,22 +6,27 @@ import { deleteCar } from '../../services/apiRequests';
 function ShowCars({ username }) {
 const [cars, setCars] = useState([]);
 const [error, setError] = useState('');
-const [isLoading, setIsLoading] = useState(false);
+const [loading, setLoading] = useState(false);
+const [deleting, setDeleting] = useState(false);
 
 const handleDeleteCar = async (id) => {
+  setError('');
+  setDeleting(true);
   try {
     await deleteCar(id);
     setCars(prevCars => prevCars.filter(car => car.id !== id));
   } catch (error) {
     setError(error.message);
     console.error('Kunne ikke slette bil:', error);
+  } finally {
+    setDeleting(false);
   }
 };
 
 useEffect(() =>{
   if (!username) return;
 
-  setIsLoading(true);
+  setLoading(true);
   setError('');
   facade.fetchData(`/cars/user/${encodeURIComponent(username)}`)
     .then(data => setCars(data))
@@ -29,19 +34,19 @@ useEffect(() =>{
       setError(error.message);
       console.error('Kunne ikke hente biler:', error);
     })
-    .finally(() => setIsLoading(false));
+    .finally(() => setLoading(false));
 }, [username]);
 
   return (
     <div>
       <h2>Mine biler</h2>
-      {isLoading && <p>Henter biler...</p>}
+      {loading && <p>Henter biler...</p>}
       {error && <p>{error}</p>}
 
-      {!isLoading && !error && cars.length === 0 && <p>Du har ingen biler endnu.</p>}
+      {!loading && !error && cars.length === 0 && <p>Du har ingen biler endnu.</p>}
 
-      {!isLoading && !error && cars.length > 0 && (
-        <CarList cars={cars} onDelete={handleDeleteCar} />
+      {!loading && !error && cars.length > 0 && (
+        <CarList cars={cars} onDelete={handleDeleteCar} deleting={deleting} />
       )}
     </div>
   );

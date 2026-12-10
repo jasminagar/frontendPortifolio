@@ -7,11 +7,13 @@ function Import() {
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [message, setMessage] = useState('');
   const [car, setCar] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   async function handleImport(e) {
     e.preventDefault();
     setMessage('');
     setCar(null);
+    setLoading(true);
 
     try {
 
@@ -22,6 +24,8 @@ function Import() {
       setRegistrationNumber('');
     } catch (error) {
       setMessage(error.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -38,8 +42,8 @@ function Import() {
   required
 />
 
-        <button type="submit">
-          Importer bil
+        <button type="submit" disabled={loading}>
+          {loading ? 'Importer bil...' : 'Importer bil'}
         </button>
       </form>
 

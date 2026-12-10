@@ -23,12 +23,16 @@ function Services({ username }) {
   const [showModificationForm, setShowModificationForm] = useState(false);
   const [refreshMods, setRefreshMods] = useState(0);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [loadingMods, setLoadingMods] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!username) return;
 
     const fetchData = async () => {
       setError('');
+      setLoading(true);
 
       try {
         const [userCars, records] = await Promise.all([
@@ -42,6 +46,8 @@ function Services({ username }) {
       } catch (error) {
         setError(error.message);
         console.error('Kunne ikke hente data:', error);
+      } finally {
+        setLoading(false);
       }
     };
     fetchData();
@@ -49,6 +55,8 @@ function Services({ username }) {
 
  const handleCreateModification = async (event) => {
   event.preventDefault();
+  setSaving(true);
+  setError('');
 
   try {
     await createModification(selectedCar.id, newModification);
@@ -61,6 +69,8 @@ function Services({ username }) {
   } catch (error) {
     setError(error.message);
     console.error('Kunne ikke oprette modification:', error);
+  } finally {
+    setSaving(false);
   }
 };
 
@@ -68,6 +78,7 @@ function Services({ username }) {
     if (!username) return;
 
     const fetchMods = async () => {
+      setLoadingMods(true);
       try {
         const mods = await facade.fetchData(
           `/modifications/car/${encodeURIComponent(username)}`
@@ -76,6 +87,8 @@ function Services({ username }) {
       } catch (error) {
         setError(error.message);
         console.error('Kunne ikke hente modifications:', error);
+      } finally {
+        setLoadingMods(false);
       }
     };
 
@@ -106,12 +119,13 @@ function Services({ username }) {
 
       {error && <p role="alert">{error}</p>}
       {!username && <p>Brugernavn ikke tilgængeligt.</p>}
+      {loading && <p>Henter biler og servicehistorik...</p>}
 
-      {!error && username && cars.length === 0 && (
+      {!loading && !error && username && cars.length === 0 && (
         <p>Du har ingen biler endnu.</p>
       )}
 
-      {!error && cars.length > 0 && (
+      {!loading && !error && cars.length > 0 && (
         <section className="service-car-list" aria-label="Dine biler">
           {cars.map(car => (
             <button
@@ -128,7 +142,7 @@ function Services({ username }) {
         </section>
       )}
 
-      {selectedCar && (
+      {selectedCar && !loading && (
         <div className="selected-car-dashboard">
           <h2 className="selected-car-heading">
             {selectedCar.brand} {selectedCar.model} — {selectedCar.registrationNumber}
@@ -225,13 +239,15 @@ function Services({ username }) {
         />
       </label>
 
-      <button type="submit">
-        Gem modification
+      <button type="submit" disabled={saving}>
+        {saving ? 'Gemmer...' : 'Gem modification'}
       </button>
     </form>
   )}
 
-  {selectedMods.length === 0 ? (
+  {loadingMods ? (
+    <p>Henter modifikationer...</p>
+  ) : selectedMods.length === 0 ? (
     <p>Der er ingen modifikationer for denne bil.</p>
   ) : (
     <div className="service-record-card-list">

@@ -14,7 +14,6 @@ function logout() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-//Decode JWT
 function getTokenData() {
   const token = getToken();
 
@@ -88,7 +87,6 @@ async function login(username, password) {
 }
 
 async function fetchData(url, options = {}) {
-  // GET bruges som standard, hvis man ikke angiver en metode.
   const method = options.method || 'GET';
 
   const headers = {
@@ -121,7 +119,6 @@ async function fetchData(url, options = {}) {
     throw new Error(errorMessage || `Request failed (${response.status})`);
   }
 
-  // DELETE-forespørgsler kan returnere 204 uden indhold.
   if (response.status === 204) return null;
 
   return response.json();

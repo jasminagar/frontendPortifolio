@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router';
 
 import Login from './pages/login/login';
@@ -13,6 +13,7 @@ import ProtectedRoute from './routes/protectedRoutes';
 import facade from './services/apiSecurity';
 
 function App() {
+//Når komponenten renderer første gang vil username være null.
  const [isLoggedIn, setIsLoggedIn] = useState(facade.loggedIn());
  const [username, setUsername] = useState(null);
  const navigate = useNavigate();
@@ -30,6 +31,16 @@ function App() {
     setIsLoggedIn(false);
     navigate('/login', { replace: true });
   }
+
+  //Opdaterer state med brugernavn ved første mount/rendering. Username bør derfor aldrig være null.
+  //Hvis der er gyldigt token, men brugeren lukker og åbner browser igen uden login.
+  useEffect(() => {
+    if(!facade.isLoggedIn) return;
+
+    const tokenData = facade.getTokenData;
+
+    setUsername(tokenData.username);
+  }, []);
 
    return (
     <Routes>
