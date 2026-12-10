@@ -13,3 +13,11 @@ export async function deleteCar(id){
     method: 'DELETE'
   });
 }   
+
+export async function getAllUsers(){
+  return await facade.fetchData(`/users/all`);
+}
+
+export async function getUserByUsername(username){
+  return await facade.fetchData(`/users/get/${encodeURIComponent(username)}`);
+}
