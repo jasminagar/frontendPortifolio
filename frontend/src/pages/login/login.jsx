@@ -23,7 +23,7 @@ function Login({ onLogin }) {
   }
 
   return (
-    <div>
+    <div className="auth-container">
       <h1>MyGarage</h1>
       <h2>Log ind</h2>
 

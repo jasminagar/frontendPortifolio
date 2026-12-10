@@ -1,34 +1,30 @@
 
 .auth-container {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 40px;
-  min-height: 100vh;
-  background-color: palevioletred;
-  padding: 30px;
+  flex: 1;
+  padding: 24px;
 }
 
 .auth-container form {
-  background-color: pink;
-  padding: 30px;
-  border-radius: 12px;
-  width: 300px;
-  box-shadow: 0 4px 12px #0000001a;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 360px);
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 
 .auth-container input {
-  display: block;
   width: 100%;
-  padding: 10px;
-  margin: 10px 0 20px;
-  box-sizing: border-box;
 }
 
 .auth-container button {
   width: 100%;
-  padding: 12px;
-  cursor: pointer;
 }
 
 

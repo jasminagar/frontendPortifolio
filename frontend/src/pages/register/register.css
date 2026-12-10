@@ -4,61 +4,37 @@
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background-color: #f3f4f6;
+  background-color: var(--vanilla);
 }
 
 .register-form {
   display: flex;
   flex-direction: column;
-  width: 350px;
-  padding: 35px;
-  background-color: pink;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px #0000001a;
+  gap: 10px;
+  width: min(100%, 360px);
+  padding: 24px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 
 .register-form h1 {
   text-align: center;
-  color: #eb2592;
 }
 
 .register-form h2 {
   text-align: center;
-  margin-bottom: 25px;
+  margin-bottom: 12px;
 }
 
 .register-form label {
-  margin-bottom: 6px;
-  font-weight: bold;
-}
-
-.register-form input {
-  padding: 12px;
-  margin-bottom: 18px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-}
-
-.register-form button {
-  padding: 12px;
-  background-color: hwb(316 35% 27%);
-  color: rgb(7, 0, 0);
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 16px;
-}
-
-
-.register-form button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  font-weight: 600;
 }
 
 .success {
-  color: green;
+  color: #385522;
 }
 
 .error {
-  color: red;
+  color: var(--burgundy);
 }

@@ -4,12 +4,22 @@
   justify-content: space-between;
   gap: 16px;
   padding: 16px 24px;
-  border-bottom: 1px solid var(--border);
+  color: var(--vanilla);
+  background: var(--burgundy);
+}
+
+.dashboard-header strong {
+  font-size: 1.25rem;
 }
 
 .dashboard-header nav {
   display: flex;
   gap: 10px;
+}
+
+.dashboard-header button {
+  color: var(--burgundy);
+  background: var(--vanilla);
 }
 
 @media (max-width: 480px) {

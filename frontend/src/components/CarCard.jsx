@@ -29,7 +29,6 @@ function CarCard({ car, onDelete, deleting = false }) {
         <strong>Farve:</strong>
         {' '}{car.color}
       </p>
-     {/* <div><pre>{JSON.stringify(car, null, 2)}</pre></div> */}
     </div>
   );
 }
