@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import ServiceRecordCard from '../../components/ServiceRecordCard';
 import ModificationCard from '../../components/ModificationCard';
 import facade from '../../services/apiSecurity';
 import { compareDatesDescending, formatCurrency } from '../../shared/formatters';

@@ -32,7 +32,7 @@ function App() {
   }
 
   useEffect(() => {
-    if(!facade.isLoggedIn) return;
+    if(!facade.loggedIn) return;
 
     const tokenData = facade.getTokenData;
 

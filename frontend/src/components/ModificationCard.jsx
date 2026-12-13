@@ -11,8 +11,8 @@ function ModificationCard({ modification, setModifications, setError }) {
   try {
     await deleteModification(id);
 
-    setModifications(prev =>
-      prev.filter(mod => mod.id !== id)
+    setModifications(previousMod =>
+      previousMod.filter(mod => mod.id !== id)
     );
   } catch (error) {
     console.error('Kunne ikke slette modification:', error);
