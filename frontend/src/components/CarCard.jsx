@@ -1,6 +1,6 @@
 import './CarCard.css';
 
-function CarCard({ car, onDelete, deleting = false }) {
+function CarCard({ car, onDelete, deleting }) {
   return (
     <div className="car-card">
       {onDelete && (
@@ -21,7 +21,7 @@ function CarCard({ car, onDelete, deleting = false }) {
       </p>
 
         <p>
-        <strong>Kilometer::</strong>
+        <strong>Kilometer:</strong>
         {' '}{car.mileage}
       </p>
 

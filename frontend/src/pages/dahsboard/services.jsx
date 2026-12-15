@@ -52,7 +52,12 @@ function Services({ username }) {
     fetchData();
   }, [username]);
 
- const handleCreateModification = async (event) => {
+  function updateModification(event) {
+    const { name, value } = event.target;
+    setNewModification(previous => ({ ...previous, [name]: value }));
+  }
+
+async function handleCreateModification(event) {
   event.preventDefault();
   setSaving(true);
   setError('');
@@ -62,16 +67,14 @@ function Services({ username }) {
 
     setNewModification(emptyModification);
     setShowModificationForm(false);
-    setRefreshMods(prev => prev + 1);
-    setError('');
-
+    setRefreshMods(previous => previous + 1);
   } catch (error) {
     setError(error.message);
     console.error('Kunne ikke oprette modification:', error);
   } finally {
     setSaving(false);
   }
-};
+}
 
   useEffect(() => {
     if (!username) return;
@@ -120,10 +123,6 @@ function Services({ username }) {
       {!username && <p>Brugernavn ikke tilgængeligt.</p>}
       {loading && <p>Henter biler og servicehistorik...</p>}
 
-      {!loading && !error && username && cars.length === 0 && (
-        <p>Du har ingen biler endnu.</p>
-      )}
-
       {!loading && !error && cars.length > 0 && (
         <section className="service-car-list" aria-label="Dine biler">
           {cars.map(car => (
@@ -160,8 +159,6 @@ function Services({ username }) {
           </section>
 
         <section className="modifications-section">
-  <h2>Seneste modifikationer</h2>
-
   <button
     type="button"
     onClick={() => setShowModificationForm(prev => !prev)}
@@ -175,12 +172,10 @@ function Services({ username }) {
       <label>
         Navn:
         <input
+          name="name"
           type="text"
           value={newModification.name}
-          onChange={(e) => setNewModification({
-            ...newModification,
-            name: e.target.value
-          })}
+          onChange={updateModification}
           required
         />
       </label>
@@ -188,12 +183,10 @@ function Services({ username }) {
       <label>
         Kategori:
         <input
+          name="category"
           type="text"
           value={newModification.category}
-          onChange={(e) => setNewModification({
-            ...newModification,
-            category: e.target.value
-          })}
+          onChange={updateModification}
           required
         />
       </label>
@@ -201,12 +194,10 @@ function Services({ username }) {
       <label>
         Dato:
         <input
+          name="date"
           type="date"
           value={newModification.date}
-          onChange={(e) => setNewModification({
-            ...newModification,
-            date: e.target.value
-          })}
+          onChange={updateModification}
           required
         />
       </label>
@@ -214,14 +205,12 @@ function Services({ username }) {
       <label>
         Pris:
         <input
+          name="cost"
           type="number"
           min="0"
           step="0.01"
           value={newModification.cost}
-          onChange={(e) => setNewModification({
-            ...newModification,
-            cost: e.target.value
-          })}
+          onChange={updateModification}
           required
         />
       </label>
@@ -229,11 +218,9 @@ function Services({ username }) {
       <label>
         Beskrivelse:
         <textarea
+          name="description"
           value={newModification.description}
-          onChange={(e) => setNewModification({
-            ...newModification,
-            description: e.target.value
-          })}
+          onChange={updateModification}
           required
         />
       </label>

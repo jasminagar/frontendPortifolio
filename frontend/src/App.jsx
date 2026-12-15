@@ -32,11 +32,12 @@ function App() {
   }
 
   useEffect(() => {
-    if(!facade.loggedIn) return;
+    if(!isLoggedIn) return;
 
-    const tokenData = facade.getTokenData;
-
-    setUsername(tokenData.username);
+    const tokenData = facade.getTokenData();
+    if(tokenData ){
+      setUsername(tokenData.username);
+    }
   }, []);
 
    return (

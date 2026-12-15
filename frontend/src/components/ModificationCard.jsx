@@ -11,6 +11,7 @@ function ModificationCard({ modification, setModifications, setError }) {
   try {
     await deleteModification(id);
 
+    //Hvis den nye state afhænger af den tidligere værdi, er det bedst at bruge en funktion.
     setModifications(previousMod =>
       previousMod.filter(mod => mod.id !== id)
     );

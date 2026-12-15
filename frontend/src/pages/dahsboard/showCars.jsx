@@ -9,12 +9,12 @@ const [error, setError] = useState('');
 const [loading, setLoading] = useState(false);
 const [deleting, setDeleting] = useState(false);
 
-const handleDeleteCar = async (id) => {
+async function handleDeleteCar(id) {
   setError('');
   setDeleting(true);
   try {
     await deleteCar(id);
-    setCars(prevCars => prevCars.filter(car => car.id !== id));
+    setCars(previousCars => previousCars.filter(car => car.id !== id));
   } catch (error) {
     setError(error.message);
     console.error('Kunne ikke slette bil:', error);
