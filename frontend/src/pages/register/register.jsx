@@ -1,49 +1,43 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { register } from '../../services/apiRequests';
 import './register.css';
 import '../../shared/auth.css';
 
 function Register() {
 
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function handleRegister(e) {
-    e.preventDefault();
+    async function handleRegister(e){
+      e.preventDefault();
 
-    setMessage('');
-    setError('');
+      const form = e.currentTarget;
+      const formdata = new FormData(form);
+      const username = formdata.get('username');
+      const password  = formdata.get('password');
+      const confirmPassword = formdata.get('confirmPassword');
 
-    if (password !== confirmPassword) {
-      setError('Passwords matcher ikke');
-      return;
-    }
+      setError('');
+      setMessage('');
 
-    try {
-      setLoading(true);
+      if(password !== confirmPassword){
+        setError('Matcher ikke');
+        return;
+      }
 
-      const data = await register(username, password);
-
-      console.log('Register succes:', data);
-
-      setMessage('Din bruger er oprettet');
-
-      setUsername('');
-      setPassword('');
-      setConfirmPassword('');
-
-    } catch (error) {
-      setError(error.message);
-
-    } finally {
-      setLoading(false);
-    }
+      try{
+        setLoading(true);
+        await register(username, password)
+        setMessage('Bruger registeret');
+        form.reset();
+      } catch (error) {
+    setError(error.message);
+  } finally {
+    setLoading(false);
   }
+}
 
   return (
     <div className="register-container">
@@ -54,30 +48,20 @@ function Register() {
         <h2>Opret bruger</h2>
 
         <label>Brugernavn</label>
-        <input
-          type="text"
-          placeholder="Indtast brugernavn"
-          value={username}
-          onChange={e => setUsername(e.target.value)}
-          required
-        />
+        <input type="text" placeholder='Indtast brugernavn' name="username" required />
 
         <label>Password</label>
         <input
           type="password"
           placeholder="Indtast password"
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          required
+          name='password' required
         />
 
         <label>Bekræft password</label>
         <input
           type="password"
           placeholder="Gentag password"
-          value={confirmPassword}
-          onChange={e => setConfirmPassword(e.target.value)}
-          required
+          name='confirmPassword' required
         />
 
         <button type="submit" disabled={loading}>
@@ -89,6 +73,9 @@ function Register() {
         {error && <p className="error">{error}</p>}
 
       </form>
+      <p>
+        Har du allerede en konto? <Link to="/login">Log ind</Link>
+      </p>
 
     </div>
   );

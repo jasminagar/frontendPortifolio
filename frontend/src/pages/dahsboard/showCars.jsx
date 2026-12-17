@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import facade from '../../services/apiSecurity';
 import { CarList } from '../../components/carList';
 import { deleteCar } from '../../services/apiRequests';
+import { fetchCarsForUser } from '../../services/apiRequests';
 
 function ShowCars({ username }) {
 const [cars, setCars] = useState([]);
@@ -28,7 +28,7 @@ useEffect(() =>{
 
   setLoading(true);
   setError('');
-  facade.fetchData(`/cars/user/${encodeURIComponent(username)}`)
+   fetchCarsForUser(username)
     .then(data => setCars(data))
     .catch(error => {
       setError(error.message);

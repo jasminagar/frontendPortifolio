@@ -25,6 +25,18 @@ export async function register(username, password){
   return response.json();
 }
 
+export async function fetchModsForCarByUsername(username){
+return await facade.fetchData(`/modifications/car/${username}`);
+} 
+
+export async function fetchCarsForUser(username){
+  return await facade.fetchData(`/cars/user/${username}`);
+}
+
+export async function fetchServiceRecordsByUsername(username){
+  return await facade.fetchData(`/service-records/service-records/${username}`);
+}
+
 export async function createModification(carId, newModification) {
   return await facade.fetchData(`/cars/${carId}/modifications`, {
     method: 'POST',

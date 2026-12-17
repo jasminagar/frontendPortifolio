@@ -1,22 +1,27 @@
 
 import { useState } from 'react';
+import { Link } from 'react-router';
 import '../../shared/auth.css';
 
 function Login({ onLogin }) {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [message, setMessage] = useState('');
+
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  async function handleLogin(e) {
-    e.preventDefault();
-    setMessage('');
-    setLoading(true);
+    async function handleLogin(e){
+      e.preventDefault();
+      const form = e.currentTarget;
+      const formData = new FormData(form);
+      const username = formData.get('username');
+      const password = formData.get('password');
 
-    try {
-      await onLogin(username, password);
-    } catch (error) {
-      setMessage('Login mislykkedes. Kontrollér dine oplysninger.');
+      setError('');
+
+      try{
+        setLoading(true);
+        await onLogin(username, password);
+        } catch (error) {
+      setError('Login mislykkedes. Kontrollér dine oplysninger.');
     } finally {
       setLoading(false);
     }
@@ -28,28 +33,29 @@ function Login({ onLogin }) {
       <h2>Log ind</h2>
 
       <form onSubmit={handleLogin}>
-        <input
-          type="text"
-          placeholder="Brugernavn"
-          value={username}
-          onChange={e => setUsername(e.target.value)}
-          required
-        />
+      <input
+  type="text"
+  name="username"
+  placeholder="Brugernavn"
+  required
+/>
 
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          required
-        />
+<input
+  type="password"
+  name="password"
+  placeholder="Password"
+  required
+/>
 
         <button type="submit" disabled={loading}>
           {loading ? 'Logger ind...' : 'Log ind'}
         </button>
+        <p>
+          Har du ikke en konto? <Link to="/register">Opret bruger</Link>
+        </p>
       </form>
 
-      <p>{message}</p>
+      <p>{error}</p>
     </div>
   );
 }

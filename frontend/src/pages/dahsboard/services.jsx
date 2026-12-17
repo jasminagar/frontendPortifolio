@@ -4,6 +4,9 @@ import facade from '../../services/apiSecurity';
 import { compareDatesDescending, formatCurrency } from '../../shared/formatters';
 import './services.css';
 import { createModification } from '../../services/apiRequests';
+import { fetchCarsForUser } from '../../services/apiRequests';
+import { fetchServiceRecordsByUsername } from '../../services/apiRequests';
+import { fetchModsForCarByUsername } from '../../services/apiRequests';
 
 const emptyModification = {
   name: '',
@@ -35,8 +38,8 @@ function Services({ username }) {
 
       try {
         const [userCars, records] = await Promise.all([
-          facade.fetchData(`/cars/user/${encodeURIComponent(username)}`),
-          facade.fetchData(`/service-records/service-records/${encodeURIComponent(username)}`)
+          fetchCarsForUser(username),
+          fetchServiceRecordsByUsername(username)
         ]);
 
         setCars(userCars);
@@ -82,9 +85,7 @@ async function handleCreateModification(event) {
     const fetchMods = async () => {
       setLoadingMods(true);
       try {
-        const mods = await facade.fetchData(
-          `/modifications/car/${encodeURIComponent(username)}`
-        );
+        const mods = await fetchModsForCarByUsername(username);
         setModifications(mods);
       } catch (error) {
         setError(error.message);
