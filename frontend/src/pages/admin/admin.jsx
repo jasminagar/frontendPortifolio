@@ -1,6 +1,12 @@
 import { useState } from "react";
-import { getAllCarsForUser, getUserByUsername } from '../../services/adminRequest.js';
+import {
+  deleteUser,
+  getAllCarsForUser,
+  getUserByUsername,
+  updateUserRoles,
+} from '../../services/adminRequest.js';
 import { CarList } from '../../components/carList';
+import UserCard from '../../components/UserCard.jsx';
 import { deleteCar } from '../../services/apiRequests';
 
 function AdminPage() {
@@ -14,6 +20,7 @@ function AdminPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [updatingRole, setUpdatingRole] = useState(false);
 
   async function handleSearchForCarsForUser(event) {
     event.preventDefault();
@@ -56,6 +63,22 @@ function AdminPage() {
     }
   }
 
+  async function handleUpdateUserRole(username, roles){
+    setUserError('');
+    setUpdatingRole(true);
+    try{
+      await updateUserRoles(username, roles);
+      setUser(currentUser => currentUser
+        ? { ...currentUser, rolesAsStrings: roles }
+        : currentUser);
+    } catch (error) {
+      setUserError(error.message);
+      console.error('Kunne ikke opdatere brugerens roller:', error);
+    } finally {
+      setUpdatingRole(false);
+    }
+  }
+
   async function handleDeleteCar(id) {
     setError('');
     setDeleting(true);
@@ -65,6 +88,20 @@ function AdminPage() {
     } catch (error) {
       setError(error.message);
       console.error('Kunne ikke slette bil:', error);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  async function handleDeleteUser(username){
+    setUserError('');
+    setDeleting(true);
+    try{
+      await deleteUser(username);
+      setUser(null);
+   } catch (error) {
+      setUserError(error.message);
+      console.error('Kunne ikke slette bruger:', error);
     } finally {
       setDeleting(false);
     }
@@ -91,7 +128,15 @@ function AdminPage() {
 
     {userError && <p role="alert">{userError}</p>}
     {userLoading && <p>Henter bruger...</p>}
-    {user && <pre>{JSON.stringify(user, null, 2)}</pre>}
+    {user && (
+      <UserCard
+        user={user}
+        onDelete={handleDeleteUser}
+        deleting={deleting}
+        onUpdateRoles={handleUpdateUserRole}
+        updatingRole={updatingRole}
+      />
+    )}
   </details>
 </section>
 

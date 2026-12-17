@@ -121,7 +121,8 @@ async function fetchData(url, options = {}) {
 
   if (response.status === 204) return null;
 
-  return response.json();
+  const responseBody = await response.text();
+  return responseBody.trim() ? JSON.parse(responseBody) : null;
 }
 
 function getUserRoles() {

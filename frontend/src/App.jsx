@@ -20,6 +20,8 @@ function App() {
  
  async function handleLogin(username, password){
   await facade.login(username, password);
+  const roleNames = facade.getUserRoles();
+  console.log('bruger logget ind', username, ':', roleNames);
   setUsername(username);
   setIsLoggedIn(true);
   navigate('/dashboard', { replace: true });
